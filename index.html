@@ -14,7 +14,6 @@
     }
     canvas { display: block; width: 100vw; height: 100vh; }
 
-    /* HUD Overlay */
     #hud {
       position: fixed;
       inset: 0;
@@ -31,11 +30,10 @@
       gap: 16px;
     }
     .panel {
-      background: rgba(15, 18, 24, 0.78);
+      background: rgba(15, 18, 24, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
       padding: 12px 16px;
-      backdrop-filter: blur(4px);
       box-shadow: 0 6px 20px rgba(0,0,0,0.45);
     }
     .stat-row {
@@ -59,7 +57,6 @@
     .bar-fill {
       height: 100%;
       width: 100%;
-      transition: width 0.15s linear;
     }
     #fuel-bar { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
     #stamina-bar { background: linear-gradient(90deg, #10b981, #34d399); }
@@ -69,10 +66,9 @@
     .big-num { font-size: 26px; font-weight: 800; color: #fbbf24; }
     .sub-text { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
 
-    /* Center Prompt & Status Messages */
     #center-prompt {
       align-self: center;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.78);
       border: 1px solid #fbbf24;
       color: #fde68a;
       padding: 8px 18px;
@@ -85,7 +81,6 @@
     }
     #center-prompt.visible { opacity: 1; }
 
-    /* Bottom Speed & Controls */
     .bottom-bar {
       display: flex;
       justify-content: space-between;
@@ -124,11 +119,10 @@
       color: #38bdf8;
     }
 
-    /* Game Over Overlay (Hidden at start) */
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(10, 12, 16, 0.86);
+      background: rgba(10, 12, 16, 0.88);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -160,9 +154,8 @@
       font-weight: 800;
       border-radius: 8px;
       cursor: pointer;
-      transition: transform 0.1s ease, background 0.15s ease;
     }
-    #restart-btn:hover { background: #f59e0b; transform: scale(1.03); }
+    #restart-btn:hover { background: #f59e0b; }
     .overlay-copy {
       margin-top: 20px;
       font-size: 12px;
@@ -171,6 +164,7 @@
   </style>
 </head>
 <body>
+  <canvas id="game"></canvas>
 
   <div id="hud">
     <div class="top-bar">
@@ -218,21 +212,30 @@
     <div class="overlay-copy">Free to play. Do not reproduce this game or its files. &copy; 2026 Big369-svg</div>
   </div>
 
-  <script src="https://cloudflare.com"></script>
   <script>
     // Free to play. Do not reproduce this game or its files. © 2026 Big369-svg
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
 
-    // --- PROCEDURAL SOUND EFFECTS (Web Audio API) ---
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- SOUND EFFECTS (Built-in Web Audio) ---
     let audioCtx = null;
-
     function ensureAudio() {
-      if (!audioCtx) audioCtx = new AudioCtx();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
     function playHorn() {
       ensureAudio();
+      if (!audioCtx) return;
       const now = audioCtx.currentTime;
       [145, 182].forEach(freq => {
         const osc = audioCtx.createOscillator();
@@ -250,6 +253,7 @@
 
     function playLighter() {
       ensureAudio();
+      if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -266,6 +270,7 @@
 
     function playSip() {
       ensureAudio();
+      if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -280,271 +285,70 @@
       osc.stop(now + 0.22);
     }
 
-    // --- SCENE & CAMERA SETUP ---
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xd98a4e);
-    scene.fog = new THREE.FogExp2(0xd98a4e, 0.0045);
+    // --- GAME STATE ---
+    const state = {
+      running: true,
+      truckX: 0.35, // -1 (left edge) to +1 (right edge)
+      speed: 35,
+      maxSpeed: 85,
+      fuel: 100,
+      stamina: 100,
+      stress: 20,
+      roadOffset: 0,
+      distanceToCheckpoint: 1000,
+      checkpointTarget: 1000,
+      checkpointTimer: 45,
+      deliveries: 0,
+      totalMiles: 0,
+      cigOut: false,
+      cigLit: false,
+      cigTimeLeft: 0,
+      lighterFlash: 0,
+      smokeTimer: 0,
+      beerAnim: 0,
+      wobbleTimer: 0,
+      steerVisual: 0
+    };
 
-    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 400);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
+    const smokeParticles = new Array();
+    const traffic = new Array();
+    const cacti = new Array();
+    const carColors = new Array('#2563eb', '#16a34a', '#eab308', '#9333ea', '#06b6d4', '#f1f5f9');
 
-    const hemiLight = new THREE.HemisphereLight(0xffe6c2, 0x8c5327, 1.05);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.9);
-    dirLight.position.set(40, 80, -30);
-    scene.add(dirLight);
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (!state.running) return;
 
-    // --- WORLD ENVIRONMENT ---
-    const desert = new THREE.Mesh(
-      new THREE.PlaneGeometry(800, 800),
-      new THREE.MeshLambertMaterial({ color: 0xc87d44 })
-    );
-    desert.rotation.x = -Math.PI / 2;
-    desert.position.y = -0.05;
-    scene.add(desert);
+      if (k === 'h') playHorn();
 
-    const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 800),
-      new THREE.MeshLambertMaterial({ color: 0x2b2d33 })
-    );
-    road.rotation.x = -Math.PI / 2;
-    scene.add(road);
+      if (k === 'c') {
+        if (!state.cigOut && !state.cigLit) {
+          state.cigOut = true;
+          showPrompt('Cigarette ready — press [L] to light it');
+        }
+      }
 
-    const centerLine = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.35, 800),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-    );
-    centerLine.rotation.x = -Math.PI / 2;
-    centerLine.position.y = 0.01;
-    scene.add(centerLine);
+      if (k === 'l') {
+        if (state.cigOut && !state.cigLit) {
+          state.cigLit = true;
+          state.cigTimeLeft = 15;
+          state.lighterFlash = 0.45;
+          playLighter();
+          showPrompt('Lit! Stress dropping...');
+        } else if (!state.cigOut) {
+          showPrompt('Press [C] first to pull out a cigarette');
+        }
+      }
 
+      if (k === 'b') {
+        if (state.beerAnim <= 0) {
 Use code with caution.
-const dashes = [];
-const props = [];
-const dashGeo = new THREE.PlaneGeometry(0.22, 4);
-const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-for (let z = -380; z <= 40; z += 14) {
-[-5, 5].forEach(x => {
-const d = new THREE.Mesh(dashGeo, dashMat);
-d.rotation.x = -Math.PI / 2;
-d.position.set(x, 0.01, z);
-scene.add(d);
-dashes.push(d);
-});
-[-1, 1].forEach(side => {
-const trunk = new THREE.Mesh(
-new THREE.CylinderGeometry(0.35, 0.45, 3.2, 6),
-new THREE.MeshLambertMaterial({ color: 0x3f6212 })
-);
-trunk.position.set(side * (15 + Math.random() * 45), 1.6, z + Math.random() * 8);
-scene.add(trunk);
-props.push(trunk);
-});
-}
-// Checkpoint Archway
-const checkpointGroup = new THREE.Group();
-const pillarGeo = new THREE.BoxGeometry(1.2, 10, 1.2);
-const pillarMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
-const leftPillar = new THREE.Mesh(pillarGeo, pillarMat);
-leftPillar.position.set(-10.5, 5, 0);
-const rightPillar = new THREE.Mesh(pillarGeo, pillarMat);
-rightPillar.position.set(10.5, 5, 0);
-const banner = new THREE.Mesh(
-new THREE.BoxGeometry(22.2, 2, 1.2),
-new THREE.MeshLambertMaterial({ color: 0x10b981 })
-);
-banner.position.set(0, 9.5, 0);
-checkpointGroup.add(leftPillar, rightPillar, banner);
-checkpointGroup.position.z = -350;
-scene.add(checkpointGroup);
-// --- FIRST-PERSON TRUCK CAB ---
-const cabGroup = new THREE.Group();
-camera.add(cabGroup);
-scene.add(camera);
-const dashBoard = new THREE.Mesh(
-new THREE.BoxGeometry(2.6, 0.45, 0.9),
-new THREE.MeshLambertMaterial({ color: 0x1f242d })
-);
-dashBoard.position.set(0, -0.58, -0.85);
-cabGroup.add(dashBoard);
-const hood = new THREE.Mesh(
-new THREE.BoxGeometry(2.1, 0.35, 2.2),
-new THREE.MeshLambertMaterial({ color: 0xb91c1c })
-);
-hood.position.set(0, -0.68, -2.1);
-cabGroup.add(hood);
-const pillarCabGeo = new THREE.BoxGeometry(0.12, 1.5, 0.12);
-const pillarCabMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-const cabLeftPillar = new THREE.Mesh(pillarCabGeo, pillarCabMat);
-cabLeftPillar.position.set(-1.18, 0.15, -0.85);
-cabLeftPillar.rotation.z = -0.12;
-const cabRightPillar = new THREE.Mesh(pillarCabGeo, pillarCabMat);
-cabRightPillar.position.set(1.18, 0.15, -0.85);
-cabRightPillar.rotation.z = 0.12;
-cabGroup.add(cabLeftPillar, cabRightPillar);
-const wheelGroup = new THREE.Group();
-wheelGroup.position.set(0, -0.36, -0.58);
-wheelGroup.rotation.x = -0.45;
-const wheelRim = new THREE.Mesh(
-new THREE.TorusGeometry(0.24, 0.025, 10, 28),
-new THREE.MeshLambertMaterial({ color: 0x0f172a })
-);
-const wheelSpoke = new THREE.Mesh(
-new THREE.BoxGeometry(0.46, 0.035, 0.02),
-new THREE.MeshLambertMaterial({ color: 0x334155 })
-);
-wheelGroup.add(wheelRim, wheelSpoke);
-cabGroup.add(wheelGroup);
-// --- CIGARETTE & LIGHTER PROPS ---
-const cigGroup = new THREE.Group();
-cigGroup.position.set(0.32, -0.34, -0.52);
-cigGroup.rotation.set(0.3, -0.4, 0.2);
-cigGroup.visible = false;
-const cigPaper = new THREE.Mesh(
-new THREE.CylinderGeometry(0.008, 0.008, 0.11, 10),
-new THREE.MeshLambertMaterial({ color: 0xf8fafc })
-);
-cigPaper.rotation.x = Math.PI / 2;
-const cigFilter = new THREE.Mesh(
-new THREE.CylinderGeometry(0.0082, 0.0082, 0.03, 10),
-new THREE.MeshLambertMaterial({ color: 0xd97706 })
-);
-cigFilter.rotation.x = Math.PI / 2;
-cigFilter.position.z = 0.045;
-const cigTipMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
-const cigTip = new THREE.Mesh(
-new THREE.SphereGeometry(0.0085, 8, 8),
-cigTipMat
-);
-cigTip.position.z = -0.056;
-cigGroup.add(cigPaper, cigFilter, cigTip);
-cabGroup.add(cigGroup);
-const lighterGroup = new THREE.Group();
-lighterGroup.position.set(0.26, -0.36, -0.58);
-lighterGroup.visible = false;
-const lighterBody = new THREE.Mesh(
-new THREE.BoxGeometry(0.025, 0.07, 0.015),
-new THREE.MeshLambertMaterial({ color: 0xef4444 })
-);
-const flame = new THREE.Mesh(
-new THREE.ConeGeometry(0.014, 0.04, 8),
-new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
-);
-flame.position.y = 0.055;
-lighterGroup.add(lighterBody, flame);
-cabGroup.add(lighterGroup);
-// --- COLD BEER BOTTLE PROP ---
-const beerGroup = new THREE.Group();
-beerGroup.position.set(-0.42, -0.36, -0.55);
-beerGroup.visible = false;
-const bottleBase = new THREE.Mesh(
-new THREE.CylinderGeometry(0.035, 0.035, 0.14, 12),
-new THREE.MeshLambertMaterial({ color: 0x78350f })
-);
-const bottleNeck = new THREE.Mesh(
-new THREE.CylinderGeometry(0.014, 0.032, 0.08, 12),
-new THREE.MeshLambertMaterial({ color: 0x78350f })
-);
-bottleNeck.position.y = 0.11;
-const bottleLabel = new THREE.Mesh(
-new THREE.CylinderGeometry(0.036, 0.036, 0.055, 12),
-new THREE.MeshBasicMaterial({ color: 0xfef08a })
-);
-beerGroup.add(bottleBase, bottleNeck, bottleLabel);
-cabGroup.add(beerGroup);
-const smokeParticles = [];
-const smokeGeo = new THREE.SphereGeometry(0.012, 6, 6);
-const smokeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 });
-function spawnSmoke() {
-const p = new THREE.Mesh(smokeGeo, smokeMat.clone());
-p.position.set(0.30 + (Math.random() - 0.5) * 0.02, -0.32, -0.58);
-p.userData = { life: 1.0, vx: (Math.random() - 0.5) * 0.04, vy: 0.14 + Math.random() * 0.05 };
-cabGroup.add(p);
-smokeParticles.push(p);
-}
-// --- HIGHWAY TRAFFIC ---
-const traffic = [];
-const carColors = [0x2563eb, 0x16a34a, 0xeab308, 0x9333ea, 0x06b6d4, 0xe2e8f0];
-function createVehicle(laneX, zPos, oncoming) {
-const g = new THREE.Group();
-const color = carColors[Math.floor(Math.random() * carColors.length)];
-const body = new THREE.Mesh(
-new THREE.BoxGeometry(2.1, 1.3, 4.4),
-new THREE.MeshLambertMaterial({ color })
-);
-body.position.y = 0.85;
-const cabin = new THREE.Mesh(
-new THREE.BoxGeometry(1.85, 0.8, 2.2),
-new THREE.MeshLambertMaterial({ color: 0x1e293b })
-);
-cabin.position.y = 1.8;
-g.add(body, cabin);
-g.position.set(laneX, 0, zPos);
-g.userData = {
-oncoming,
-speed: oncoming ? (22 + Math.random() * 10) : (16 + Math.random() * 10)
-};
-scene.add(g);
-traffic.push(g);
-}
-// --- GAME STATE ---
-const state = {
-running: true,
-truckX: 2.5,
-speed: 35,
-maxSpeed: 85,
-fuel: 100,
-stamina: 100,
-stress: 20,
-distanceToCheckpoint: 1000,
-checkpointTarget: 1000,
-checkpointTimer: 45,
-deliveries: 0,
-totalMiles: 0,
-cigOut: false,
-cigLit: false,
-cigTimeLeft: 0,
-smokeTimer: 0,
-beerAnimTimer: 0,
-wobbleTimer: 0
-};
-const keys = {};
-window.addEventListener('keydown', e => {
-const k = e.key.toLowerCase();
-keys[k] = true;
-if (!state.running) return;
-if (k === 'h') playHorn();
-if (k === 'c') {
-if (!state.cigOut && !state.cigLit) {
-state.cigOut = true;
-cigGroup.visible = true;
-cigTipMat.color.setHex(0x334155);
-showPrompt('Cigarette ready — press [L] to light it');
-}
-}
-if (k === 'l') {
-if (state.cigOut && !state.cigLit) {
-state.cigLit = true;
-state.cigTimeLeft = 15;
-cigTipMat.color.setHex(0xff5500);
-lighterGroup.visible = true;
-playLighter();
-showPrompt('Lit! Stress dropping...');
-setTimeout(() => { lighterGroup.visible = false; }, 450);
-} else if (!state.cigOut) {
-showPrompt('Press [C] first to pull out a cigarette');
-}
-}
-if (k === 'b') {
-if (state.beerAnimTimer <= 0) {
-state.beerAnimTimer = 1.2;
+state.beerAnim = 1.2;
 state.wobbleTimer = 5.0;
 state.stamina = Math.min(100, state.stamina + 35);
 state.stress = Math.max(0, state.stress - 10);
-beerGroup.visible = true;
 playSip();
 showPrompt('Cold beer! +Stamina (watch the wobble)');
 }
@@ -573,10 +377,11 @@ promptTimeout = setTimeout(() => centerPrompt.classList.remove('visible'), 2600)
 }
 }
 function resetGame() {
-traffic.forEach(v => scene.remove(v));
 traffic.length = 0;
+cacti.length = 0;
+smokeParticles.length = 0;
 state.running = true;
-state.truckX = 2.5;
+state.truckX = 0.35;
 state.speed = 35;
 state.fuel = 100;
 state.stamina = 100;
@@ -589,40 +394,312 @@ state.totalMiles = 0;
 state.cigOut = false;
 state.cigLit = false;
 state.cigTimeLeft = 0;
-state.beerAnimTimer = 0;
+state.lighterFlash = 0;
+state.beerAnim = 0;
 state.wobbleTimer = 0;
-cigGroup.visible = false;
-lighterGroup.visible = false;
-beerGroup.visible = false;
 centerPrompt.classList.remove('visible');
-checkpointGroup.position.z = -350;
-const lanes = [-7.5, -2.5, 2.5, 7.5];
-for (let i = 0; i < 12; i++) {
-const lane = lanes[i % 4];
-createVehicle(lane, -70 - i * 32, lane < 0);
-}
 overlay.style.display = 'none';
+const lanes = new Array(-0.72, -0.25, 0.25, 0.72);
+for (let i = 0; i < 9; i++) {
+const lane = lanes[i % 4];
+traffic.push({
+lane: lane,
+z: 0.25 + i * 0.14,
+oncoming: lane < 0,
+speed: 18 + Math.random() * 12,
+color: carColors[i % carColors.length]
+});
+}
+for (let i = 0; i < 24; i++) {
+cacti.push({
+side: i % 2 === 0 ? -1 : 1,
+offset: 1.35 + Math.random() * 2.5,
+z: Math.random(),
+h: 0.7 + Math.random() * 0.6
+});
+}
 }
 function endGame(reason) {
 state.running = false;
 overlay.style.display = 'flex';
-overlayMsg.textContent = ${reason} You completed ${state.deliveries} deliveries across ${state.totalMiles.toFixed(1)} miles.;
+overlayMsg.textContent = reason + ' You completed ' + state.deliveries + ' deliveries across ' + state.totalMiles.toFixed(1) + ' miles.';
 }
 restartBtn.addEventListener('click', () => {
 ensureAudio();
 resetGame();
 });
-window.addEventListener('resize', () => {
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
-});
 resetGame();
-// --- MAIN ANIMATION LOOP (Uses Date.now() for clean compatibility) ---
+// --- 3D PROJECTION & CAB RENDERER ---
+function drawScene(elapsed) {
+const w = canvas.width;
+const h = canvas.height;
+const horizonY = h * 0.46;
+ctx.save();
+if (state.wobbleTimer > 0) {
+const wobbleAngle = Math.sin(elapsed * 6) * 0.035;
+ctx.translate(w / 2, h / 2);
+ctx.rotate(wobbleAngle);
+ctx.translate(-w / 2, -h / 2);
+}
+// 1. Desert Sunset Sky
+const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+skyGrad.addColorStop(0, '#7c2d12');
+skyGrad.addColorStop(0.55, '#ea580c');
+skyGrad.addColorStop(1, '#fdba74');
+ctx.fillStyle = skyGrad;
+ctx.fillRect(-40, -40, w + 80, horizonY + 45);
+// Sun
+ctx.fillStyle = '#fef08a';
+ctx.beginPath();
+ctx.arc(w * 0.5 - state.truckX * 40, horizonY - 35, 36, 0, Math.PI * 2);
+ctx.fill();
+// Distant Mesas
+ctx.fillStyle = '#9a3412';
+ctx.beginPath();
+ctx.moveTo(0, horizonY);
+ctx.lineTo(w * 0.15, horizonY - 26);
+ctx.lineTo(w * 0.28, horizonY - 26);
+ctx.lineTo(w * 0.36, horizonY);
+ctx.lineTo(w * 0.68, horizonY);
+ctx.lineTo(w * 0.75, horizonY - 34);
+ctx.lineTo(w * 0.90, horizonY - 34);
+ctx.lineTo(w, horizonY);
+ctx.closePath();
+ctx.fill();
+// 2. Desert Ground
+const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+groundGrad.addColorStop(0, '#c2410c');
+groundGrad.addColorStop(1, '#78350f');
+ctx.fillStyle = groundGrad;
+ctx.fillRect(-40, horizonY, w + 80, h - horizonY + 40);
+// 3. Perspective 4-Lane Highway
+const vanishX = w * 0.5 - state.truckX * (w * 0.12);
+const roadHalfBottom = w * 0.62;
+const roadHalfTop = w * 0.035;
+const roadCenterBottom = w * 0.5 - state.truckX * (w * 0.42);
+ctx.fillStyle = '#27272a';
+ctx.beginPath();
+ctx.moveTo(vanishX - roadHalfTop, horizonY);
+ctx.lineTo(vanishX + roadHalfTop, horizonY);
+ctx.lineTo(roadCenterBottom + roadHalfBottom, h);
+ctx.lineTo(roadCenterBottom - roadHalfBottom, h);
+ctx.closePath();
+ctx.fill();
+// Road Shoulder Stripes
+ctx.strokeStyle = '#f8fafc';
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(vanishX - roadHalfTop * 0.96, horizonY);
+ctx.lineTo(roadCenterBottom - roadHalfBottom * 0.96, h);
+ctx.moveTo(vanishX + roadHalfTop * 0.96, horizonY);
+ctx.lineTo(roadCenterBottom + roadHalfBottom * 0.96, h);
+ctx.stroke();
+// Double Yellow Center Line
+ctx.strokeStyle = '#facc15';
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(vanishX - 2, horizonY);
+ctx.lineTo(roadCenterBottom - 6, h);
+ctx.moveTo(vanishX + 2, horizonY);
+ctx.lineTo(roadCenterBottom + 6, h);
+ctx.stroke();
+// Scrolling Dashed Lane Dividers
+const segs = 18;
+for (let i = 0; i < segs; i++) {
+const t1 = ((i + state.roadOffset) % segs) / segs;
+const t2 = Math.min(1, t1 + 0.028);
+const p1 = t1 * t1;
+const p2 = t2 * t2;
+if (p2 <= p1) continue;
+const y1 = horizonY + p1 * (h - horizonY);
+const y2 = horizonY + p2 * (h - horizonY);
+new Array(-0.5, 0.5).forEach(laneRatio => {
+const x1 = vanishX + laneRatio * (roadHalfTop + p1 * (roadHalfBottom - roadHalfTop));
+const x2 = vanishX + laneRatio * (roadHalfTop + p2 * (roadHalfBottom - roadHalfTop));
+ctx.strokeStyle = '#e2e8f0';
+ctx.lineWidth = 2 + p1 * 5;
+ctx.beginPath();
+ctx.moveTo(x1, y1);
+ctx.lineTo(x2, y2);
+ctx.stroke();
+});
+}
+// 4. Cacti Props
+cacti.forEach(c => {
+const p = c.z * c.z;
+const y = horizonY + p * (h - horizonY);
+const halfW = roadHalfTop + p * (roadHalfBottom - roadHalfTop);
+const cx = vanishX + c.side * halfW * c.offset;
+const scale = 0.15 + p * 1.4;
+ctx.fillStyle = '#3f6212';
+ctx.fillRect(cx - 5 * scale, y - 48 * scale * c.h, 10 * scale, 48 * scale * c.h);
+ctx.fillRect(cx - 14 * scale, y - 32 * scale * c.h, 9 * scale, 6 * scale);
+ctx.fillRect(cx + 5 * scale, y - 26 * scale * c.h, 9 * scale, 6 * scale);
+});
+// 5. Checkpoint Archway
+if (state.distanceToCheckpoint < 400) {
+const zNorm = 1 - (state.distanceToCheckpoint / 400);
+const p = zNorm * zNorm;
+const y = horizonY + p * (h - horizonY);
+const halfW = roadHalfTop + p * (roadHalfBottom - roadHalfTop);
+const pillarH = 24 + p * 220;
+const pillarW = 4 + p * 22;
+ctx.fillStyle = '#fbbf24';
+ctx.fillRect(vanishX - halfW - pillarW, y - pillarH, pillarW, pillarH);
+ctx.fillRect(vanishX + halfW, y - pillarH, pillarW, pillarH);
+ctx.fillStyle = '#10b981';
+ctx.fillRect(vanishX - halfW - pillarW, y - pillarH - (8 + p * 34), (halfW + pillarW) * 2, 8 + p * 34);
+}
+// 6. Traffic Vehicles (Sorted far to near)
+const sortedTraffic = traffic.slice().sort((a, b) => a.z - b.z);
+sortedTraffic.forEach(v => {
+if (v.z <= 0 || v.z > 1.05) return;
+const p = v.z * v.z;
+const y = horizonY + p * (h - horizonY);
+const halfW = roadHalfTop + p * (roadHalfBottom - roadHalfTop);
+const vx = vanishX + v.lane * halfW;
+const carW = 14 + p * 145;
+const carH = 10 + p * 95;
+// Shadow
+ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ctx.fillRect(vx - carW * 0.55, y - 4 * p, carW * 1.1, 8 * p);
+// Car Body
+ctx.fillStyle = v.color;
+ctx.fillRect(vx - carW * 0.5, y - carH, carW, carH * 0.62);
+// Roof / Windshield
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(vx - carW * 0.38, y - carH * 1.32, carW * 0.76, carH * 0.38);
+// Headlights (oncoming) or Taillights (same lane)
+ctx.fillStyle = v.oncoming ? '#fef08a' : '#ef4444';
+const lightW = carW * 0.18;
+const lightH = carH * 0.14;
+ctx.fillRect(vx - carW * 0.42, y - carH * 0.65, lightW, lightH);
+ctx.fillRect(vx + carW * 0.24, y - carH * 0.65, lightW, lightH);
+});
+// 7. First-Person Truck Hood & Cab Interior
+const cabBob = Math.sin(elapsed * 22) * (state.speed * 0.04);
+// Red Truck Hood visible out windshield
+ctx.fillStyle = '#991b1b';
+ctx.beginPath();
+ctx.moveTo(w * 0.36, h * 0.72 + cabBob);
+ctx.lineTo(w * 0.64, h * 0.72 + cabBob);
+ctx.lineTo(w * 0.74, h * 0.86 + cabBob);
+ctx.lineTo(w * 0.26, h * 0.86 + cabBob);
+ctx.closePath();
+ctx.fill();
+// Chrome Hood Ornament Strip
+ctx.fillStyle = '#e2e8f0';
+ctx.fillRect(w * 0.495, h * 0.72 + cabBob, w * 0.01, h * 0.14);
+// Windshield A-Pillars & Roof Visor
+ctx.fillStyle = '#0f172a';
+ctx.fillRect(0, 0, w, 26);
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(w * 0.06, 0);
+ctx.lineTo(w * 0.03, h);
+ctx.lineTo(0, h);
+ctx.closePath();
+ctx.fill();
+ctx.beginPath();
+ctx.moveTo(w, 0);
+ctx.lineTo(w * 0.94, 0);
+ctx.lineTo(w * 0.97, h);
+ctx.lineTo(w, h);
+ctx.closePath();
+ctx.fill();
+// Dashboard
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(0, h * 0.84 + cabBob, w, h * 0.2);
+ctx.fillStyle = '#334155';
+ctx.fillRect(0, h * 0.84 + cabBob, w, 8);
+// Steering Wheel
+const wheelX = w * 0.5;
+const wheelY = h * 0.93 + cabBob;
+const wheelR = Math.min(w, h) * 0.17;
+ctx.save();
+ctx.translate(wheelX, wheelY);
+ctx.rotate(state.steerVisual * 0.75);
+ctx.strokeStyle = '#090d16';
+ctx.lineWidth = 18;
+ctx.beginPath();
+ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+ctx.stroke();
+ctx.lineWidth = 14;
+ctx.beginPath();
+ctx.moveTo(-wheelR, 0);
+ctx.lineTo(wheelR, 0);
+ctx.moveTo(0, 0);
+ctx.lineTo(0, wheelR);
+ctx.stroke();
+ctx.fillStyle = '#1e293b';
+ctx.beginPath();
+ctx.arc(0, 0, 32, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+// 8. Cigarette & Lighter Prop (Right Side of Wheel)
+if (state.cigOut || state.cigLit) {
+const cx = w * 0.64;
+const cy = h * 0.81 + cabBob;
+ctx.save();
+ctx.translate(cx, cy);
+ctx.rotate(-0.35);
+// Filter
+ctx.fillStyle = '#d97706';
+ctx.fillRect(0, -6, 26, 12);
+// White paper
+ctx.fillStyle = '#f8fafc';
+ctx.fillRect(26, -6, 62, 12);
+// Tip (Ash or Glowing Ember)
+ctx.fillStyle = state.cigLit ? '#ff4500' : '#475569';
+ctx.fillRect(88, -6, 8, 12);
+if (state.cigLit) {
+ctx.fillStyle = 'rgba(255, 120, 0, 0.35)';
+ctx.beginPath();
+ctx.arc(92, 0, 16, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.restore();
+// Lighter flame flash when pressing L
+if (state.lighterFlash > 0) {
+const lx = cx + 76;
+const ly = cy - 28;
+ctx.fillStyle = '#ef4444';
+ctx.fillRect(lx - 10, ly + 10, 20, 42);
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath();
+ctx.arc(lx, ly, 14, 0, Math.PI * 2);
+ctx.fill();
+}
+}
+// Smoke Particles
+smokeParticles.forEach(p => {
+ctx.fillStyle = 'rgba(226, 232, 240, ' + (p.life * 0.5) + ')';
+ctx.beginPath();
+ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+ctx.fill();
+});
+// 9. Cold Beer Bottle Prop (Left Side of Wheel)
+if (state.beerAnim > 0) {
+const lift = Math.sin(((1.2 - state.beerAnim) / 1.2) * Math.PI);
+const bx = w * 0.34;
+const by = h * 0.78 - lift * 120 + cabBob;
+ctx.save();
+ctx.translate(bx, by);
+ctx.rotate(lift * 0.45);
+ctx.fillStyle = '#78350f';
+ctx.fillRect(-18, 0, 36, 85);
+ctx.fillRect(-9, -36, 18, 36);
+ctx.fillStyle = '#fef08a';
+ctx.fillRect(-18, 22, 36, 32);
+ctx.restore();
+}
+ctx.restore();
+}
+// --- MAIN LOOP ---
 let lastTime = Date.now();
 let elapsed = 0;
-function animate() {
-requestAnimationFrame(animate);
+function loop() {
+requestAnimationFrame(loop);
 const now = Date.now();
 const dt = Math.min((now - lastTime) / 1000, 0.1);
 lastTime = now;
@@ -638,79 +715,79 @@ state.speed = Math.max(0, state.speed - 7 * dt);
 let steerInput = 0;
 if (keys['a'] || keys['arrowleft']) steerInput -= 1;
 if (keys['d'] || keys['arrowright']) steerInput += 1;
-let wobbleOffset = 0;
 if (state.wobbleTimer > 0) {
 state.wobbleTimer -= dt;
-wobbleOffset = Math.sin(elapsed * 6) * 0.045;
-steerInput += Math.sin(elapsed * 4) * 0.25;
+steerInput += Math.sin(elapsed * 4) * 0.35;
 }
-const steerRate = (state.speed / state.maxSpeed) * 11.5;
+state.steerVisual += (steerInput - state.steerVisual) * 10 * dt;
+const steerRate = (state.speed / state.maxSpeed) * 1.15;
 state.truckX += steerInput * steerRate * dt;
-state.truckX = Math.max(-8.8, Math.min(8.8, state.truckX));
-wheelGroup.rotation.z = -steerInput * 0.65;
-camera.position.set(state.truckX, 2.35 + Math.sin(elapsed * 25) * (state.speed * 0.00025), 0);
-camera.rotation.z = wobbleOffset - steerInput * 0.02;
+state.truckX = Math.max(-0.88, Math.min(0.88, state.truckX));
 const forwardStep = state.speed * 0.65 * dt;
+state.roadOffset = (state.roadOffset + state.speed * 0.22 * dt) % 18;
 state.distanceToCheckpoint -= forwardStep;
 state.totalMiles += (state.speed / 3600) * dt;
 state.checkpointTimer -= dt;
 state.fuel -= (0.45 + (state.speed / state.maxSpeed) * 1.1) * dt;
 state.stamina -= 1.35 * dt;
+if (state.lighterFlash > 0) state.lighterFlash -= dt;
 const wrongWay = state.truckX < 0;
 const stressGain = wrongWay ? 4.5 : 1.4;
 if (state.cigLit) {
 state.cigTimeLeft -= dt;
 state.stress = Math.max(0, state.stress - 4.2 * dt);
 state.smokeTimer += dt;
-if (state.smokeTimer > 0.14) {
+if (state.smokeTimer > 0.12) {
 state.smokeTimer = 0;
-spawnSmoke();
+smokeParticles.push({
+x: canvas.width * 0.64 + 78,
+y: canvas.height * 0.81 - 30,
+r: 6,
+vx: (Math.random() - 0.5) * 18,
+vy: -55 - Math.random() * 25,
+life: 1.0
+});
 }
 if (state.cigTimeLeft <= 0) {
 state.cigLit = false;
 state.cigOut = false;
-cigGroup.visible = false;
 }
 } else {
 state.stress = Math.min(100, state.stress + stressGain * dt);
 }
-if (state.beerAnimTimer > 0) {
-state.beerAnimTimer -= dt;
-const lift = Math.sin((1.2 - state.beerAnimTimer) / 1.2 * Math.PI);
-beerGroup.position.y = -0.36 + lift * 0.22;
-beerGroup.rotation.x = -lift * 0.85;
-if (state.beerAnimTimer <= 0) beerGroup.visible = false;
-}
-checkpointGroup.position.z = -Math.min(350, state.distanceToCheckpoint * 0.35);
+if (state.beerAnim > 0) state.beerAnim -= dt;
 if (state.distanceToCheckpoint <= 0) {
 state.deliveries += 1;
 state.checkpointTarget += 150;
 state.distanceToCheckpoint = state.checkpointTarget;
 state.checkpointTimer = 42;
 state.fuel = Math.min(100, state.fuel + 45);
-showPrompt(Checkpoint #${state.deliveries} cleared! +45% Fuel);
+showPrompt('Checkpoint #' + state.deliveries + ' cleared! +45% Fuel');
 }
-dashes.forEach(d => {
-d.position.z += forwardStep;
-if (d.position.z > 20) d.position.z -= 420;
+// Scroll Cacti
+cacti.forEach(c => {
+c.z += (state.speed / 85) * 0.75 * dt;
+if (c.z > 1.05) {
+c.z = 0.02;
+c.offset = 1.35 + Math.random() * 2.5;
+}
 });
-props.forEach(p => {
-p.position.z += forwardStep;
-if (p.position.z > 20) p.position.z -= 420;
-});
-const lanes = [-7.5, -2.5, 2.5, 7.5];
+// Update Traffic
+const lanes = new Array(-0.72, -0.25, 0.25, 0.72);
 traffic.forEach(v => {
-const relSpeed = v.userData.oncoming
-? (state.speed * 0.65 + v.userData.speed)
-: (state.speed * 0.65 - v.userData.speed);
-v.position.z += relSpeed * dt;
-if (v.position.z > 30 || v.position.z < -420) {
+const relSpeed = v.oncoming
+? ((state.speed + v.speed) / 140)
+: ((state.speed - v.speed) / 140);
+v.z += relSpeed * 0.75 * dt;
+if (v.z > 1.08 || v.z < -0.2) {
 const newLane = lanes[Math.floor(Math.random() * lanes.length)];
-v.position.x = newLane;
-v.position.z = -340 - Math.random() * 80;
-v.userData.oncoming = newLane < 0;
+v.lane = newLane;
+v.oncoming = newLane < 0;
+v.z = 0.02 + Math.random() * 0.08;
+v.color = carColors[Math.floor(Math.random() * carColors.length)];
 }
-if (Math.abs(v.position.z + 1.5) < 3.1 && Math.abs(v.position.x - state.truckX) < 2.05) {
+// Collision Check near front hood
+if (v.z > 0.86 && v.z < 0.98 && Math.abs(v.lane - state.truckX) < 0.22) {
 endGame('You crashed into highway traffic!');
 }
 });
@@ -718,10 +795,10 @@ if (state.fuel <= 0) endGame('You ran out of diesel on the desert highway!');
 else if (state.stamina <= 0) endGame('You fell asleep at the wheel!');
 else if (state.stress >= 100) endGame('Road rage maxed out your stress!');
 else if (state.checkpointTimer <= 0) endGame('You missed your cargo delivery deadline!');
-fuelBar.style.width = ${Math.max(0, state.fuel)}%;
-staminaBar.style.width = ${Math.max(0, state.stamina)}%;
-stressBar.style.width = ${Math.min(100, state.stress)}%;
-timerVal.textContent = ${Math.max(0, state.checkpointTimer).toFixed(1)}s;
+fuelBar.style.width = Math.max(0, state.fuel) + '%';
+staminaBar.style.width = Math.max(0, state.stamina) + '%';
+stressBar.style.width = Math.min(100, state.stress) + '%';
+timerVal.textContent = Math.max(0, state.checkpointTimer).toFixed(1) + 's';
 distVal.textContent = Math.max(0, Math.round(state.distanceToCheckpoint));
 scoreVal.textContent = state.deliveries;
 totalMilesVal.textContent = state.totalMiles.toFixed(1);
@@ -729,15 +806,15 @@ speedVal.textContent = Math.round(state.speed);
 }
 for (let i = smokeParticles.length - 1; i >= 0; i--) {
 const p = smokeParticles[i];
-p.userData.life -= dt * 0.7;
-p.position.y += p.userData.vy * dt;
-p.position.x += p.userData.vx * dt;
-p.scale.addScalar(dt * 1.6);
-p.material.opacity = Math.max(0, p.userData.life * 0.55);
-if (p.userData.life <= 0) {
-cabGroup.remove(p);
-smokeParticles.splice(i, 1);
+p.life -= dt * 0.75;
+p.x += p.vx * dt;
+p.y += p.vy * dt;
+p.r += 14 * dt;
+if (p.life <= 0) smokeParticles.splice(i, 1);
 }
+drawScene(elapsed);
+}
+loop();
 }
 renderer.render(scene, camera);
 }
