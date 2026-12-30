@@ -3,32 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trucker Life v1.4</title>
+<title>Trucker Life v1.5 — Hwy 5 Kamloops to Langley</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-body{overflow:hidden;background:#1a120b;font-family:Segoe UI,Tahoma,sans-serif;color:#fff}
+body{overflow:hidden;background:#0f172a;font-family:Segoe UI,Tahoma,sans-serif;color:#fff}
 canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:18px 24px}
 .top-bar,.bottom-bar{display:flex;justify-content:space-between;gap:16px}
 .top-bar{align-items:flex-start}.bottom-bar{align-items:flex-end}
-.panel{background:rgba(15,18,24,.84);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:12px 16px}
+.panel{background:rgba(15,18,24,.85);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:12px 16px}
 .stat-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:12px;font-weight:700}
 .stat-row:last-child{margin-bottom:0}
 .stat-label{width:72px;color:#cbd5e1}
 .bar-bg{width:140px;height:9px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
 .bar-fill{height:100%;width:100%}
 #fuel-bar{background:#f59e0b}#stamina-bar{background:#10b981}#stress-bar{background:#ef4444}#bladder-bar{background:#eab308}
-.cargo-box{text-align:right}.big-num{font-size:26px;font-weight:800;color:#fbbf24}.sub-text{font-size:12px;color:#cbd5e1;margin-top:2px}
-.ver-badge{display:inline-block;background:#fbbf24;color:#111827;font-size:11px;font-weight:800;padding:1px 7px;border-radius:4px;margin-bottom:6px}
-#center-prompt{align-self:center;background:rgba(0,0,0,.8);border:1px solid #fbbf24;color:#fde68a;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .2s}
+.cargo-box{text-align:right}.big-num{font-size:24px;font-weight:800;color:#38bdf8}.sub-text{font-size:12px;color:#cbd5e1;margin-top:2px}
+.ver-badge{display:inline-block;background:#38bdf8;color:#0f172a;font-size:11px;font-weight:800;padding:1px 7px;border-radius:4px;margin-bottom:6px}
+#center-prompt{align-self:center;background:rgba(0,0,0,.82);border:1px solid #38bdf8;color:#bae6fd;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .2s}
 #center-prompt.visible{opacity:1}
-#cb-banner{align-self:center;margin-top:8px;background:rgba(15,23,42,.9);border:1px solid #38bdf8;color:#7dd3fc;padding:6px 14px;border-radius:8px;font-family:monospace;font-size:12px;display:none}
+#cb-banner{align-self:center;margin-top:8px;background:rgba(15,23,42,.92);border:1px solid #fbbf24;color:#fde68a;padding:6px 14px;border-radius:8px;font-family:monospace;font-size:12px;display:none}
 .controls-hint{font-size:11.5px;line-height:1.65;color:#e2e8f0}
 .copyright-note{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);font-size:11px;color:#94a3b8}
 kbd{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:1px 5px;font-family:monospace;color:#fbbf24}
 .speedo{text-align:center;min-width:110px}.speed-val{font-size:40px;font-weight:900;line-height:1;color:#38bdf8}
-#overlay{position:fixed;inset:0;background:rgba(10,12,16,.88);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:20}
-#overlay h1{font-size:42px;color:#fbbf24;margin-bottom:10px}#overlay p{max-width:520px;color:#cbd5e1;font-size:15px;line-height:1.6;margin-bottom:24px}
+#overlay{position:fixed;inset:0;background:rgba(10,12,16,.9);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:20}
+#overlay h1{font-size:42px;color:#fbbf24;margin-bottom:12px}#overlay p{max-width:480px;width:90%;color:#cbd5e1;font-size:15px;line-height:1.65;margin-bottom:24px;word-wrap:break-word}
 #restart-btn{pointer-events:auto;background:#fbbf24;color:#111827;border:none;padding:14px 34px;font-size:17px;font-weight:800;border-radius:8px;cursor:pointer}
 .overlay-copy{margin-top:20px;font-size:12px;color:#94a3b8}
 </style>
@@ -38,33 +38,33 @@ kbd{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);borde
 <div id="hud">
   <div class="top-bar">
     <div class="panel">
-      <div class="ver-badge">TRUCKER LIFE v1.4</div>
+      <div class="ver-badge">TRUCKER LIFE v1.5 • HWY 5 BC</div>
       <div class="stat-row"><span class="stat-label">FUEL</span><div class="bar-bg"><div id="fuel-bar" class="bar-fill"></div></div></div>
       <div class="stat-row"><span class="stat-label">STAMINA</span><div class="bar-bg"><div id="stamina-bar" class="bar-fill"></div></div></div>
-      <div class="stat-row"><span class="stat-label">STRESS</span><div class="bar-bg"><div id="stress-bar" class="bar-fill" style="width:20%"></div></div></div>
+      <div class="stat-row"><span class="stat-label">STRESS</span><div class="bar-bg"><div id="stress-bar" class="bar-fill" style="width:15%"></div></div></div>
       <div class="stat-row"><span class="stat-label">BLADDER</span><div class="bar-bg"><div id="bladder-bar" class="bar-fill" style="width:10%"></div></div></div>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center">
       <div id="center-prompt">Press [L] to light cigarette</div>
-      <div id="cb-banner">CB CH-19: "Breaker 1-9, clear road ahead!"</div>
+      <div id="cb-banner">CB CH-19: "Breaker 1-9, Coquihalla pass is clear!"</div>
     </div>
     <div class="panel cargo-box">
-      <div class="big-num" id="timer-val">45.0s</div>
-      <div class="sub-text">NEXT CHECKPOINT: <span id="dist-val">1000</span> m</div>
-      <div class="sub-text">DELIVERIES: <span id="score-val">0</span> | TOTAL: <span id="total-miles">0.0</span> mi</div>
+      <div class="big-num" id="stop-name">NEXT: MERRITT</div>
+      <div class="sub-text">DIST: <span id="dist-val">1200</span> m | ETA BUFFER: <span id="timer-val">90.0s</span></div>
+      <div class="sub-text">KAMLOOPS &rarr; LANGLEY | STOPS: <span id="score-val">0</span> | <span id="total-miles">0.0</span> km</div>
     </div>
   </div>
   <div class="bottom-bar">
     <div class="panel controls-hint">
       <div><kbd>W</kbd>/<kbd>S</kbd> Gas &amp; Brake | <kbd>A</kbd>/<kbd>D</kbd> Steer | <kbd>H</kbd> Horn | <kbd>V</kbd> 3rd-Person View | <kbd>R</kbd> CB Radio</div>
-      <div><kbd>C</kbd> Pull Cig | <kbd>L</kbd> Light Cig | <kbd>B</kbd> Beer | <kbd>E</kbd> Exit/Enter Truck (at 0 MPH) | <kbd>P</kbd> Pit Stop (Outside)</div>
+      <div><kbd>C</kbd> Pull Cig | <kbd>L</kbd> Light Cig | <kbd>B</kbd> Beer | <kbd>E</kbd> Exit/Enter Truck (at 0 KM/H) | <kbd>P</kbd> Pit Stop (Outside)</div>
       <div class="copyright-note">Free to play. Do not reproduce this game or its files. &copy; 2026 Big369-svg</div>
     </div>
-    <div class="panel speedo"><div class="speed-val" id="speed-val">35</div><div class="sub-text" id="mode-val">CAB VIEW</div></div>
+    <div class="panel speedo"><div class="speed-val" id="speed-val">55</div><div class="sub-text" id="mode-val">KM/H • CAB</div></div>
   </div>
 </div>
 <div id="overlay">
-  <h1>SHIFT OVER</h1>
+  <h1 id="overlay-title">SHIFT OVER</h1>
   <p id="overlay-msg"></p>
   <button id="restart-btn">DRIVE AGAIN</button>
   <div class="overlay-copy">Free to play. Do not reproduce this game or its files. &copy; 2026 Big369-svg</div>
@@ -90,33 +90,39 @@ function playSip(){playTone('sine',300,520,0.22,0.18);}
 function playRadioClick(){playTone('square',900,1200,0.06,0.12);setTimeout(function(){playTone('sawtooth',220,180,0.12,0.08);},60);}
 function playRelief(){playTone('sine',440,260,0.4,0.1);}
 
-var state={},smoke=[],traffic=[],cacti=[],keys={};
+var state={},smoke=[],traffic=[],trees=[],keys={};
 var colors=['#2563eb','#16a34a','#eab308','#9333ea','#06b6d4','#f1f5f9'];
+var routeStops=['MERRITT','COQUIHALLA SUMMIT','HOPE','CHILLIWACK','ABBOTSFORD','LANGLEY (200 ST)'];
 var cbLines=[
-  'CB CH-19: "Breaker 1-9, keep the shiny side up!"',
-  'CB CH-19: "Smokey taking pictures at mile marker 42."',
-  'CB CH-19: "Heavy desert crosswinds, keep both hands on the wheel."',
-  'CB CH-19: "Coffee is fresh at the next checkpoint, good buddy."',
-  'CB CH-19: "Watch out for four-wheelers cutting lanes!"'
+  'CB CH-19: "Breaker 1-9, rolling south out of Kamloops on Hwy 5!"',
+  'CB CH-19: "Brake check coming up near the Coquihalla Summit, take it easy."',
+  'CB CH-19: "No rush on this haul—keep steady through Hope and Chilliwack."',
+  'CB CH-19: "Clear skies down through the Fraser Valley into Langley."',
+  'CB CH-19: "Watch for logging rigs merging near Merritt."'
 ];
+
 var fuelBar=document.getElementById('fuel-bar'),staminaBar=document.getElementById('stamina-bar'),stressBar=document.getElementById('stress-bar'),bladderBar=document.getElementById('bladder-bar');
-var timerVal=document.getElementById('timer-val'),distVal=document.getElementById('dist-val'),scoreVal=document.getElementById('score-val');
+var stopName=document.getElementById('stop-name'),timerVal=document.getElementById('timer-val'),distVal=document.getElementById('dist-val'),scoreVal=document.getElementById('score-val');
 var totalMilesVal=document.getElementById('total-miles'),speedVal=document.getElementById('speed-val'),modeVal=document.getElementById('mode-val');
 var centerPrompt=document.getElementById('center-prompt'),cbBanner=document.getElementById('cb-banner');
-var overlay=document.getElementById('overlay'),overlayMsg=document.getElementById('overlay-msg'),restartBtn=document.getElementById('restart-btn');
+var overlay=document.getElementById('overlay'),overlayTitle=document.getElementById('overlay-title'),overlayMsg=document.getElementById('overlay-msg'),restartBtn=document.getElementById('restart-btn');
 var promptTimeout=null;
 
 function showPrompt(t){
   centerPrompt.textContent=t;centerPrompt.classList.add('visible');clearTimeout(promptTimeout);
-  if(!state.cigOut||state.cigLit)promptTimeout=setTimeout(function(){centerPrompt.classList.remove('visible');},2600);
+  if(!state.cigOut||state.cigLit)promptTimeout=setTimeout(function(){centerPrompt.classList.remove('visible');},2800);
+}
+
+function updateModeLabel(){
+  if(state.onFoot)modeVal.textContent='ON FOOT';
+  else modeVal.textContent=state.thirdPerson?'KM/H • 3RD':'KM/H • CAB';
 }
 
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();keys[k]=true;if(!state.running)return;
   if(k==='h'&&!state.onFoot)playHorn();
   if(k==='v'&&!state.onFoot){
-    state.thirdPerson=!state.thirdPerson;
-    modeVal.textContent=state.thirdPerson?'3RD PERSON':'CAB VIEW';
+    state.thirdPerson=!state.thirdPerson;updateModeLabel();
     showPrompt(state.thirdPerson?'3rd-Person Chase Camera':'1st-Person Cab Camera');
   }
   if(k==='r'&&!state.onFoot){
@@ -126,18 +132,18 @@ window.addEventListener('keydown',function(e){
   }
   if(k==='e'){
     if(!state.onFoot){
-      if(state.speed>2){showPrompt('Slow down to 0 MPH before stepping out!');}
-      else{state.onFoot=true;state.speed=0;state.playerX=state.truckX+0.25;state.playerZ=0.82;modeVal.textContent='ON FOOT';showPrompt('Stepped outside! Press [P] behind a cactus or [E] to climb back in');}
+      if(state.speed>3){showPrompt('Slow down to 0 KM/H before stepping out!');}
+      else{state.onFoot=true;state.speed=0;state.playerX=state.truckX+0.25;updateModeLabel();showPrompt('Stepped onto Hwy 5 shoulder! Press [P] for pit stop or [E] to board');}
     }else{
-      if(Math.abs(state.playerX-state.truckX)<0.45){state.onFoot=false;state.relieving=false;modeVal.textContent=state.thirdPerson?'3RD PERSON':'CAB VIEW';showPrompt('Back in the cab!');}
-      else showPrompt('Walk closer to your truck door to get back in!');
+      if(Math.abs(state.playerX-state.truckX)<0.45){state.onFoot=false;state.relieving=false;updateModeLabel();showPrompt('Back in the cab!');}
+      else showPrompt('Walk closer to your truck door to climb back in!');
     }
   }
   if(k==='p'){
     if(state.onFoot){
       if(state.bladder>15){state.relieving=true;playRelief();showPrompt('Taking a roadside pit stop...');}
       else showPrompt('Bladder is already empty!');
-    }else showPrompt('Pull over (0 MPH) and press [E] to step outside first!');
+    }else showPrompt('Pull over (0 KM/H) and press [E] to step outside first!');
   }
   if(k==='c'&&!state.cigOut&&!state.cigLit){state.cigOut=true;showPrompt('Cigarette ready - press [L] to light it');}
   if(k==='l'){
@@ -153,15 +159,19 @@ window.addEventListener('keydown',function(e){
 window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 
 function resetGame(){
-  traffic=[];cacti=[];smoke=[];
-  state={running:true,truckX:0.35,speed:35,maxSpeed:85,fuel:100,stamina:100,stress:20,bladder:10,roadOffset:0,checkpointTarget:1000,distanceToCheckpoint:1000,checkpointTimer:45,deliveries:0,totalMiles:0,cigOut:false,cigLit:false,cigTimeLeft:0,lighterFlash:0,smokeTimer:0,beerAnim:0,wobbleTimer:0,steerVisual:0,thirdPerson:false,cbOn:false,cbTimer:0,onFoot:false,playerX:0.55,playerZ:0.82,relieving:false};
-  centerPrompt.classList.remove('visible');cbBanner.style.display='none';overlay.style.display='none';modeVal.textContent='CAB VIEW';
+  traffic=[];trees=[];smoke=[];
+  state={running:true,truckX:0.35,speed:55,maxSpeed:110,fuel:100,stamina:100,stress:15,bladder:10,roadOffset:0,stopIdx:0,distanceToCheckpoint:1200,checkpointTimer:90,deliveries:0,totalKm:0,cigOut:false,cigLit:false,cigTimeLeft:0,lighterFlash:0,smokeTimer:0,beerAnim:0,wobbleTimer:0,steerVisual:0,thirdPerson:false,cbOn:false,cbTimer:0,onFoot:false,playerX:0.55,relieving:false};
+  centerPrompt.classList.remove('visible');cbBanner.style.display='none';overlay.style.display='none';
+  overlayTitle.textContent='SHIFT OVER';stopName.textContent='NEXT: '+routeStops[0];updateModeLabel();
   var lanes=[-0.72,-0.25,0.25,0.72];
-  for(var i=0;i<9;i++){var l=lanes[i%4];traffic.push({lane:l,z:0.25+i*0.14,oncoming:l<0,speed:18+Math.random()*12,color:colors[i%colors.length]});}
-  for(var j=0;j<24;j++){cacti.push({side:j%2===0?-1:1,offset:1.35+Math.random()*2.5,z:Math.random(),h:0.7+Math.random()*0.6});}
+  for(var i=0;i<8;i++){var l=lanes[i%4];traffic.push({lane:l,z:0.25+i*0.15,oncoming:l<0,speed:28+Math.random()*16,color:colors[i%colors.length]});}
+  for(var j=0;j<28;j++){trees.push({side:j%2===0?-1:1,offset:1.25+Math.random()*2.6,z:Math.random(),h:0.8+Math.random()*0.6});}
 }
 
-function endGame(r){state.running=false;overlay.style.display='flex';overlayMsg.textContent=r+' Completed '+state.deliveries+' deliveries across '+state.totalMiles.toFixed(1)+' miles.';}
+function endGame(title,reason){
+  state.running=false;overlay.style.display='flex';overlayTitle.textContent=title;
+  overlayMsg.innerHTML=reason+'<br>Cleared '+state.deliveries+' Hwy 5 checkpoints across '+state.totalKm.toFixed(1)+' km.';
+}
 restartBtn.addEventListener('click',resetGame);
 resetGame();
 function drawRig(cx,y,scale){
@@ -169,8 +179,8 @@ function drawRig(cx,y,scale){
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(cx-tw*0.62,y-6*scale,tw*1.24,14*scale);
   ctx.fillStyle='#e2e8f0';ctx.fillRect(cx-tw*0.5,y-th*1.35,tw,th*0.95);
   ctx.strokeStyle='#94a3b8';ctx.lineWidth=3*scale;ctx.strokeRect(cx-tw*0.5,y-th*1.35,tw,th*0.95);
-  ctx.fillStyle='#fbbf24';ctx.font='bold '+Math.max(10,Math.round(16*scale))+'px sans-serif';ctx.textAlign='center';
-  ctx.fillText('369 FREIGHT',cx,y-th*0.85);
+  ctx.fillStyle='#38bdf8';ctx.font='bold '+Math.max(10,Math.round(15*scale))+'px sans-serif';ctx.textAlign='center';
+  ctx.fillText('369 BC FREIGHT',cx,y-th*0.85);
   ctx.fillStyle='#b91c1c';ctx.fillRect(cx-tw*0.44,y-th*0.55,tw*0.88,th*0.42);
   ctx.fillStyle='#0f172a';ctx.fillRect(cx-tw*0.48,y-th*0.22,tw*0.22,th*0.24);ctx.fillRect(cx+tw*0.26,y-th*0.22,tw*0.22,th*0.24);
   ctx.fillStyle='#ef4444';ctx.fillRect(cx-tw*0.45,y-th*0.32,tw*0.18,th*0.08);ctx.fillRect(cx+tw*0.27,y-th*0.32,tw*0.18,th*0.08);
@@ -181,16 +191,35 @@ function drawScene(el){
   var camX=state.onFoot?state.playerX:state.truckX;
   ctx.save();
   if(state.wobbleTimer>0){ctx.translate(w/2,h/2);ctx.rotate(Math.sin(el*6)*0.035);ctx.translate(-w/2,-h/2);}
-  var sg=ctx.createLinearGradient(0,0,0,hy);sg.addColorStop(0,'#7c2d12');sg.addColorStop(0.55,'#ea580c');sg.addColorStop(1,'#fdba74');
+
+  // BC Mountain Sky
+  var sg=ctx.createLinearGradient(0,0,0,hy);
+  sg.addColorStop(0,'#1e3a8a');sg.addColorStop(0.6,'#3b82f6');sg.addColorStop(1,'#bae6fd');
   ctx.fillStyle=sg;ctx.fillRect(-40,-40,w+80,hy+45);
-  ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(w*0.5-camX*40,hy-35,36,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#9a3412';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(w*0.15,hy-26);ctx.lineTo(w*0.28,hy-26);ctx.lineTo(w*0.36,hy);ctx.lineTo(w*0.68,hy);ctx.lineTo(w*0.75,hy-34);ctx.lineTo(w*0.9,hy-34);ctx.lineTo(w,hy);ctx.closePath();ctx.fill();
-  var gg=ctx.createLinearGradient(0,hy,0,h);gg.addColorStop(0,'#c2410c');gg.addColorStop(1,'#78350f');
+
+  // Coast & Cascade Mountain Peaks with Snow Caps
+  var mShift=-camX*45;
+  ctx.fillStyle='#334155';ctx.beginPath();ctx.moveTo(-60,hy);
+  ctx.lineTo(w*0.12+mShift,hy-85);ctx.lineTo(w*0.26+mShift,hy-25);ctx.lineTo(w*0.42+mShift,hy-105);
+  ctx.lineTo(w*0.60+mShift,hy-30);ctx.lineTo(w*0.78+mShift,hy-95);ctx.lineTo(w+60,hy);ctx.closePath();ctx.fill();
+
+  ctx.fillStyle='#f8fafc';ctx.beginPath();
+  ctx.moveTo(w*0.12+mShift,hy-85);ctx.lineTo(w*0.08+mShift,hy-58);ctx.lineTo(w*0.16+mShift,hy-62);ctx.closePath();
+  ctx.moveTo(w*0.42+mShift,hy-105);ctx.lineTo(w*0.37+mShift,hy-72);ctx.lineTo(w*0.47+mShift,hy-74);ctx.closePath();
+  ctx.moveTo(w*0.78+mShift,hy-95);ctx.lineTo(w*0.73+mShift,hy-65);ctx.lineTo(w*0.83+mShift,hy-68);ctx.closePath();
+  ctx.fill();
+
+  // Evergreen Valley Ground
+  var gg=ctx.createLinearGradient(0,hy,0,h);
+  gg.addColorStop(0,'#14532d');gg.addColorStop(1,'#052e16');
   ctx.fillStyle=gg;ctx.fillRect(-40,hy,w+80,h-hy+40);
+
+  // Highway 5 Asphalt
   var vx=w*0.5-camX*(w*0.12),rhb=w*0.62,rht=w*0.035,rcb=w*0.5-camX*(w*0.42);
-  ctx.fillStyle='#27272a';ctx.beginPath();ctx.moveTo(vx-rht,hy);ctx.lineTo(vx+rht,hy);ctx.lineTo(rcb+rhb,h);ctx.lineTo(rcb-rhb,h);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1f2937';ctx.beginPath();ctx.moveTo(vx-rht,hy);ctx.lineTo(vx+rht,hy);ctx.lineTo(rcb+rhb,h);ctx.lineTo(rcb-rhb,h);ctx.closePath();ctx.fill();
   ctx.strokeStyle='#f8fafc';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(vx-rht*0.96,hy);ctx.lineTo(rcb-rhb*0.96,h);ctx.moveTo(vx+rht*0.96,hy);ctx.lineTo(rcb+rhb*0.96,h);ctx.stroke();
   ctx.strokeStyle='#facc15';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(vx-2,hy);ctx.lineTo(rcb-6,h);ctx.moveTo(vx+2,hy);ctx.lineTo(rcb+6,h);ctx.stroke();
+
   var segs=18,lr=[-0.5,0.5];
   for(var i=0;i<segs;i++){
     var t1=((i+state.roadOffset)%segs)/segs,t2=Math.min(1,t1+0.028),p1=t1*t1,p2=t2*t2;if(p2<=p1)continue;
@@ -200,26 +229,36 @@ function drawScene(el){
       ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2+p1*5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
     }
   }
-  for(var ci=0;ci<cacti.length;ci++){
-    var c=cacti[ci],cp=c.z*c.z,cy=hy+cp*(h-hy),chw=rht+cp*(rhb-rht),cx=vx+c.side*chw*c.offset,sc=0.15+cp*1.4;
-    ctx.fillStyle='#3f6212';ctx.fillRect(cx-5*sc,cy-48*sc*c.h,10*sc,48*sc*c.h);ctx.fillRect(cx-14*sc,cy-32*sc*c.h,9*sc,6*sc);ctx.fillRect(cx+5*sc,cy-26*sc*c.h,9*sc,6*sc);
+
+  // BC Pine Trees
+  for(var ti=0;ti<trees.length;ti++){
+    var tr=trees[ti],tp=tr.z*tr.z,ty=hy+tp*(h-hy),thw=rht+tp*(rhb-rht),tx=vx+tr.side*thw*tr.offset,sc=0.18+tp*1.6;
+    ctx.fillStyle='#451a03';ctx.fillRect(tx-3*sc,ty-14*sc,6*sc,14*sc);
+    ctx.fillStyle='#166534';ctx.beginPath();ctx.moveTo(tx,ty-68*sc*tr.h);ctx.lineTo(tx-22*sc,ty-14*sc);ctx.lineTo(tx+22*sc,ty-14*sc);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#15803d';ctx.beginPath();ctx.moveTo(tx,ty-82*sc*tr.h);ctx.lineTo(tx-16*sc,ty-36*sc*tr.h);ctx.lineTo(tx+16*sc,ty-36*sc*tr.h);ctx.closePath();ctx.fill();
   }
-  if(state.distanceToCheckpoint<400){
-    var zn=1-(state.distanceToCheckpoint/400),ap=zn*zn,ay=hy+ap*(h-hy),ahw=rht+ap*(rhb-rht),ph=24+ap*220,pw=4+ap*22;
-    ctx.fillStyle='#fbbf24';ctx.fillRect(vx-ahw-pw,ay-ph,pw,ph);ctx.fillRect(vx+ahw,ay-ph,pw,ph);
-    ctx.fillStyle='#10b981';ctx.fillRect(vx-ahw-pw,ay-ph-(8+ap*34),(ahw+pw)*2,8+ap*34);
+
+  // Town Checkpoint Overhead Sign
+  if(state.distanceToCheckpoint<450){
+    var zn=1-(state.distanceToCheckpoint/450),ap=zn*zn,ay=hy+ap*(h-hy),ahw=rht+ap*(rhb-rht),ph=24+ap*220,pw=4+ap*22;
+    ctx.fillStyle='#cbd5e1';ctx.fillRect(vx-ahw-pw,ay-ph,pw,ph);ctx.fillRect(vx+ahw,ay-ph,pw,ph);
+    ctx.fillStyle='#065f46';ctx.fillRect(vx-ahw-pw,ay-ph-(10+ap*38),(ahw+pw)*2,10+ap*38);
+    if(ap>0.12){
+      ctx.fillStyle='#fff';ctx.font='bold '+Math.max(9,Math.round(20*ap))+'px sans-serif';ctx.textAlign='center';
+      ctx.fillText('HWY 5 • '+routeStops[state.stopIdx],vx,ay-ph-(4+ap*10));
+    }
   }
+
   var st=traffic.slice().sort(function(a,b){return a.z-b.z;});
-  for(var ti=0;ti<st.length;ti++){
-    var v=st[ti];if(v.z<=0||v.z>1.05)continue;
+  for(var vi=0;vi<st.length;vi++){
+    var v=st[vi];if(v.z<=0||v.z>1.05)continue;
     var vp=v.z*v.z,vy=hy+vp*(h-hy),vhw=rht+vp*(rhb-rht),carX=vx+v.lane*vhw,cw=14+vp*145,ch=10+vp*95;
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(carX-cw*0.55,vy-4*vp,cw*1.1,8*vp);
     ctx.fillStyle=v.color;ctx.fillRect(carX-cw*0.5,vy-ch,cw,ch*0.62);
     ctx.fillStyle='#1e293b';ctx.fillRect(carX-cw*0.38,vy-ch*1.32,cw*0.76,ch*0.38);
     ctx.fillStyle=v.oncoming?'#fef08a':'#ef4444';ctx.fillRect(carX-cw*0.42,vy-ch*0.65,cw*0.18,ch*0.14);ctx.fillRect(carX+cw*0.24,vy-ch*0.65,cw*0.18,ch*0.14);
   }
-
-  var bob=Math.sin(el*22)*(state.speed*0.04);
+  var bob=Math.sin(el*22)*(state.speed*0.03);
   if(state.onFoot){
     var truckScreenX=vx+state.truckX*rhb*0.85;
     drawRig(truckScreenX,h*0.86,0.95);
@@ -274,54 +313,73 @@ function loop(){
       if(keys['a']||keys['arrowleft']){state.playerX=Math.max(-1.35,state.playerX-0.55*dt);state.relieving=false;}
       if(keys['d']||keys['arrowright']){state.playerX=Math.min(1.35,state.playerX+0.55*dt);state.relieving=false;}
       if(state.relieving){
-        state.bladder=Math.max(0,state.bladder-28*dt);
+        state.bladder=Math.max(0,state.bladder-32*dt);
         state.stress=Math.max(0,state.stress-5*dt);
         if(state.bladder<=0){state.relieving=false;showPrompt('All done! Press [E] near truck to climb back in');}
       }
-      state.checkpointTimer-=dt;
+      state.checkpointTimer-=dt*0.5;
     }else{
-      if(keys['w']||keys['arrowup'])state.speed=Math.min(state.maxSpeed,state.speed+26*dt);
-      else if(keys['s']||keys['arrowdown'])state.speed=Math.max(0,state.speed-42*dt);
-      else state.speed=Math.max(0,state.speed-7*dt);
+      if(keys['w']||keys['arrowup'])state.speed=Math.min(state.maxSpeed,state.speed+28*dt);
+      else if(keys['s']||keys['arrowdown'])state.speed=Math.max(0,state.speed-46*dt);
+      else state.speed=Math.max(0,state.speed-5*dt);
       var si=0;if(keys['a']||keys['arrowleft'])si-=1;if(keys['d']||keys['arrowright'])si+=1;
-      if(state.wobbleTimer>0){state.wobbleTimer-=dt;si+=Math.sin(elapsed*4)*0.35;}
+      if(state.wobbleTimer>0){state.wobbleTimer-=dt;si+=Math.sin(elapsed*4)*0.32;}
       state.steerVisual+=(si-state.steerVisual)*10*dt;
-      state.truckX=Math.max(-0.88,Math.min(0.88,state.truckX+si*((state.speed/state.maxSpeed)*1.15)*dt));
-      state.roadOffset=(state.roadOffset+state.speed*0.22*dt)%18;
-      state.distanceToCheckpoint-=state.speed*0.65*dt;state.totalMiles+=(state.speed/3600)*dt;state.checkpointTimer-=dt;
-      state.fuel-=(0.45+(state.speed/state.maxSpeed)*1.1)*dt;state.stamina-=1.35*dt;
+      state.truckX=Math.max(-0.88,Math.min(0.88,state.truckX+si*((state.speed/state.maxSpeed)*1.1)*dt));
+      state.roadOffset=(state.roadOffset+state.speed*0.17*dt)%18;
+      state.distanceToCheckpoint-=state.speed*0.48*dt;
+      state.totalKm+=(state.speed/3600)*dt*8;
+      state.checkpointTimer-=dt;
+      state.fuel-=(0.25+(state.speed/state.maxSpeed)*0.65)*dt;
+      state.stamina-=0.85*dt;
     }
-    state.bladder=Math.min(100,state.bladder+0.55*dt);
+    state.bladder=Math.min(100,state.bladder+0.4*dt);
     if(state.lighterFlash>0)state.lighterFlash-=dt;
     if(state.cbOn){state.cbTimer+=dt;if(state.cbTimer>9){state.cbTimer=0;cbBanner.textContent=cbLines[Math.floor(Math.random()*cbLines.length)];}}
-    var sg=(!state.onFoot&&state.truckX<0)?4.5:1.2;
-    if(state.bladder>=95)sg+=4.5;
-    if(state.cbOn)sg-=0.65;
+    var sg=(!state.onFoot&&state.truckX<0)?4.0:0.9;
+    if(state.bladder>=95)sg+=4.0;
+    if(state.cbOn)sg-=0.6;
     if(state.cigLit){
       state.cigTimeLeft-=dt;state.stress=Math.max(0,state.stress-4.2*dt);state.smokeTimer+=dt;
       if(state.smokeTimer>0.12){state.smokeTimer=0;smoke.push({x:canvas.width*0.64+78,y:canvas.height*0.81-30,r:6,vx:(Math.random()-0.5)*18,vy:-55-Math.random()*25,life:1});}
       if(state.cigTimeLeft<=0){state.cigLit=false;state.cigOut=false;}
     }else state.stress=Math.max(0,Math.min(100,state.stress+sg*dt));
     if(state.beerAnim>0)state.beerAnim-=dt;
-if(state.distanceToCheckpoint<=0){state.deliveries+=1;state.checkpointTarget+=150;state.distanceToCheckpoint=state.checkpointTarget;state.checkpointTimer=42;state.fuel=Math.min(100,state.fuel+45);showPrompt('Checkpoint #'+state.deliveries+' cleared! +45% Fuel');}
-for(var ci=0;ci<cacti.length;ci++){cacti[ci].z+=(state.speed/85)*0.75*dt;if(cacti[ci].z>1.05){cacti[ci].z=0.02;cacti[ci].offset=1.35+Math.random()*2.5;}}
-var lanes=[-0.72,-0.25,0.25,0.72];
-for(var ti=0;ti<traffic.length;ti++){
-  var v=traffic[ti],rs=v.oncoming?((state.speed+v.speed)/140):((state.speed-v.speed)/140);v.z+=rs*0.75*dt;
-  if(v.z>1.08||v.z<-0.2){var nl=lanes[Math.floor(Math.random()*lanes.length)];v.lane=nl;v.oncoming=nl<0;v.z=0.02+Math.random()*0.08;v.color=colors[Math.floor(Math.random()*colors.length)];}
-  if(!state.onFoot&&v.z>0.86&&v.z<0.98&&Math.abs(v.lane-state.truckX)<0.22)endGame('You crashed into highway traffic!');
-}
-if(state.fuel<=0)endGame('You ran out of diesel on the desert highway!');
-else if(state.stamina<=0)endGame('You fell asleep at the wheel!');
-else if(state.stress>=100)endGame(state.bladder>=95?'You could not hold your bladder any longer!':'Road rage maxed out your stress!');
-else if(state.checkpointTimer<=0)endGame('You missed your cargo delivery deadline!');
-fuelBar.style.width=Math.max(0,state.fuel)+'%';staminaBar.style.width=Math.max(0,state.stamina)+'%';
-stressBar.style.width=Math.min(100,state.stress)+'%';bladderBar.style.width=Math.min(100,state.bladder)+'%';
-timerVal.textContent=Math.max(0,state.checkpointTimer).toFixed(1)+'s';distVal.textContent=Math.max(0,Math.round(state.distanceToCheckpoint));
-scoreVal.textContent=state.deliveries;totalMilesVal.textContent=state.totalMiles.toFixed(1);speedVal.textContent=Math.round(state.speed);
-}
-for(var i=smoke.length-1;i>=0;i--){var p=smoke[i];p.life-=dt*0.75;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=14*dt;if(p.life<=0)smoke.splice(i,1);}
-drawScene(elapsed);
+
+    if(state.distanceToCheckpoint<=0){
+      var clearedTown=routeStops[state.stopIdx];
+      state.deliveries+=1;
+      if(state.stopIdx>=routeStops.length-1){
+        endGame('DELIVERY COMPLETE!','You safely hauled your freight down Highway 5 from Kamloops all the way to Langley!');
+      }else{
+        state.stopIdx+=1;
+        stopName.textContent='NEXT: '+routeStops[state.stopIdx];
+        state.distanceToCheckpoint=1200+state.stopIdx*120;
+        state.checkpointTimer=Math.min(120,state.checkpointTimer+45);
+        state.fuel=Math.min(100,state.fuel+55);
+        showPrompt('Passed '+clearedTown+'! +55% Diesel & +45s Buffer');
+      }
+    }
+
+    for(var ti=0;ti<trees.length;ti++){trees[ti].z+=(state.speed/110)*0.75*dt;if(trees[ti].z>1.05){trees[ti].z=0.02;trees[ti].offset=1.25+Math.random()*2.6;}}
+    var lanes=[-0.72,-0.25,0.25,0.72];
+    for(var vi=0;vi<traffic.length;vi++){
+      var v=traffic[vi],rs=v.oncoming?((state.speed+v.speed)/175):((state.speed-v.speed)/175);v.z+=rs*0.75*dt;
+      if(v.z>1.08||v.z<-0.2){var nl=lanes[Math.floor(Math.random()*lanes.length)];v.lane=nl;v.oncoming=nl<0;v.z=0.02+Math.random()*0.08;v.color=colors[Math.floor(Math.random()*colors.length)];}
+      if(!state.onFoot&&v.z>0.86&&v.z<0.98&&Math.abs(v.lane-state.truckX)<0.22)endGame('SHIFT OVER','You crashed into Highway 5 traffic!');
+    }
+    if(state.fuel<=0)endGame('SHIFT OVER','You ran out of diesel on the Coquihalla!');
+    else if(state.stamina<=0)endGame('SHIFT OVER','You fell asleep at the wheel!');
+    else if(state.stress>=100)endGame('SHIFT OVER',state.bladder>=95?'You could not hold your bladder any longer!':'Road rage maxed out your stress!');
+    else if(state.checkpointTimer<=0)endGame('SHIFT OVER','Your delivery window expired before reaching '+routeStops[state.stopIdx]+'!');
+
+    fuelBar.style.width=Math.max(0,state.fuel)+'%';staminaBar.style.width=Math.max(0,state.stamina)+'%';
+    stressBar.style.width=Math.min(100,state.stress)+'%';bladderBar.style.width=Math.min(100,state.bladder)+'%';
+    timerVal.textContent=Math.max(0,state.checkpointTimer).toFixed(1)+'s';distVal.textContent=Math.max(0,Math.round(state.distanceToCheckpoint));
+    scoreVal.textContent=state.deliveries;totalMilesVal.textContent=state.totalKm.toFixed(1);speedVal.textContent=Math.round(state.speed);
+  }
+  for(var i=smoke.length-1;i>=0;i--){var p=smoke[i];p.life-=dt*0.75;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=14*dt;if(p.life<=0)smoke.splice(i,1);}
+  drawScene(elapsed);
 }
 loop();
 </script>
